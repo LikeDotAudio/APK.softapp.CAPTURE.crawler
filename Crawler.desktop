@@ -1,0 +1,13 @@
+[Desktop Entry]
+Name=Crawler
+Comment=Crawl and analyze folder structures
+# TEMPLATE. Exec= and Icon= are resolved to this checkout by installation.py on
+# the way to ~/.local/share/applications/Crawler.desktop. This file is never
+# written to -- the placeholders below are what git should always hold, and a
+# diff here after an install means the installer has regressed (PLAN-125.02).
+Exec="@PROJECT_DIR@/run_crawler.sh"
+Icon=@PROJECT_DIR@/crawler_icon.svg
+Terminal=false
+Type=Application
+Categories=Development;Utility;
+StartupNotify=true

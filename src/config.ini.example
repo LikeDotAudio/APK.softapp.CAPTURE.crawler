@@ -1,0 +1,19 @@
+; config.ini.example — the template config_manager.py seeds config.ini from on
+; first run. THIS file is tracked; config.ini is not, and must not become so.
+;
+; config.ini is rewritten by the running application: it stores the last folder,
+; the twenty most recent ones, and a [ProcessLog] section that gains a dated
+; line on every crawl. Tracked, that made 603 dated entries and twenty absolute
+; paths off one developer's machine part of every clone (PLAN-125.02), and
+; CLAUDE.md §7's rule against dated diary lines in source applies to a config
+; file for exactly the same reason.
+;
+; Leave the values empty here. Anything filled in is somebody's machine.
+
+[General]
+last_folder =
+recent_folders =
+web_url =
+pdf_folder =
+pdf_filter =
+make_zip = True
