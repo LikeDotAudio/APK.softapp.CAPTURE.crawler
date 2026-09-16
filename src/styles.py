@@ -14,7 +14,7 @@ Style object, no widget configuration, which is why it can be imported before
 a root window exists. Per-widget styles are built by gui_module and the tabs.
 """
 
-# The accent is stated once, in APK:DOCKERS/APK:BareMetal/SRC/contracts/tokens/brand.json,
+# The accent is stated once, in APK:PODS/APK:BareMetal/SRC/contracts/tokens/brand.json,
 # and
 # read here rather than spelled. No fallback and no second spelling: a default
 # would go on painting the old colour after the token moved, which is the drift
@@ -22,12 +22,12 @@ a root window exists. Per-widget styles are built by gui_module and the tabs.
 import json as _json
 import os as _os
 
-# Spelled from the repository root down, APK:DOCKERS included. The pre-reorg
+# Spelled from the repository root down, APK:PODS included. The pre-reorg
 # layout -- the bare metal tree sitting directly under the checkout, with no
-# APK:DOCKERS above it -- was tried first here until PLAN-1026.02, and it has
+# APK:PODS above it -- was tried first here until PLAN-1026.02, and it has
 # not resolved anywhere in this tree since the DOCKERS reorg: one stat call per
 # parent directory against a layout the tree forbids. One arm, and it answers.
-_REL_BRAND_PARTS = ("APK:DOCKERS", "APK:BareMetal", "SRC", "contracts", "tokens",
+_REL_BRAND_PARTS = ("APK:PODS", "APK:BareMetal", "SRC", "contracts", "tokens",
                     "brand.json")
 _dir = _os.path.abspath(__file__)
 _brand_path = None
@@ -45,7 +45,7 @@ while True:
 if not _brand_path:
     raise FileNotFoundError(
         "Could not locate brand token file "
-        "'APK:DOCKERS/APK:BareMetal/SRC/contracts/tokens/brand.json' "
+        "'APK:PODS/APK:BareMetal/SRC/contracts/tokens/brand.json' "
         f"walking up from '{_os.path.abspath(__file__)}'"
     )
 
