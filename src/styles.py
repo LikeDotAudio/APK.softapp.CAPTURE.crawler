@@ -17,8 +17,8 @@ a root window exists. Per-widget styles are built by gui_module and the tabs.
 # The accent and its hover are stated once, in contracts/tokens/brand.json at the
 # APK.audio repository root, and read here rather than spelled. No fallback and
 # no second spelling: a default would go on painting the old colour after the
-# token moved, which is the drift `./.apk.scripts/check.sh brand` exists to
-# refuse. PLAN-218.01.
+# token moved -- the drift the old `check.sh brand` lane refused (retired with
+# the old orchestrator in 2240c51e5; nothing checks it now). PLAN-218.01.
 import json as _json
 import os as _os
 
