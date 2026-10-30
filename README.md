@@ -52,7 +52,7 @@ It also writes a `.gitignore` of `*` inside `.crawler/`, and adds `.crawler/` to
 ## 🚀 Usage & Integration
 * **Install**: `python3 installation.py` — `pip install --user -r requirements.txt` for `/usr/bin/python3` (retrying with `--break-system-packages` on a PEP 668 system), then writes `~/.local/share/applications/Crawler.desktop` from the tracked `Crawler.desktop` template with `@PROJECT_DIR@` resolved. The template in git is never rewritten.
 * **Run**: `./run_crawler.sh` (cds here, clears `VIRTUAL_ENV`, runs `/usr/bin/python3 main.py`), `run_crawler.bat` on Windows, or `python3 main.py`.
-* **Does it start today?** **No.** `src/styles.py` looks for the brand token at `APK:PODS/APK:BareMetal/SRC/contracts/tokens/brand.json` and raises `FileNotFoundError` when it is absent, by design ("no fallback"). The token now lives at `contracts/tokens/brand.json` in the APK.audio root, so on 2026-10-30 importing `src.gui_module` fails before a window opens.
+* **Does it start today?** **Yes** (checked 2026-10-30: `timeout 6 python3 main.py` holds the window open until killed). `src/styles.py` walks up from itself to the first ancestor holding `contracts/tokens/brand.json` (the APK.audio root) and reads `accent` and `accentHover`; outside a monorepo checkout it raises `FileNotFoundError` by design ("no fallback").
 * **Checked without the GUI** (2026-10-30): `Crawler` + `DataSaver` + `CommentAndMarkdownExtractor` on a scratch folder wrote all four files above, and `ProjectRegenerator` rebuilt the folder from `EVERYTHING.py.LOG`.
 * **Tests**: none.
 * **Web Portal Entry**: none that opens in a browser. `display.json` names `"entry": "main.py"` without `"tech"`, so the OS application walker (`PODS/POD.THIN/WEB.OsApi/SRC/server.py`, `walk_project()`) lists it with `tech: "web"` — `OS/system/project-apps.json` carries exactly that.
@@ -65,18 +65,17 @@ It also writes a `.gitignore` of `*` inside `.crawler/`, and adds `.crawler/` to
 What the code actually does, in the ecosystem's vocabulary (`Documentation/🏛Philosophy`):
 
 * **Thick pipeline, soft shell.** The six pipeline modules know nothing about Tk; only `gui_module.py` and the tabs import it (`src/gui_module.py` header).
-* **One thread owns the widgets.** Crawl and regeneration run on daemon threads and hand UI work back with `root.after(0, …)` (`_crawl_thread`). `_regen_thread` is the exception: its two `messagebox` calls run on the worker.
+* **One thread owns the widgets.** Crawl and regeneration run on daemon threads and hand UI work back with `root.after(0, …)` (`_crawl_thread`). `_regen_thread` hands its closing `messagebox` back the same way.
 * **The format is a contract, written down on both sides.** The 37-`#` separator is described in both `saver_module.py` and `regenerator_module.py`.
 * **Machine state is not repository content.** `config.ini` is gitignored and seeded from an empty example; `Crawler.desktop` is a template the installer resolves on the way out, never in place (`src/config_manager.py`, `installation.py`, `.gitignore`).
-* **One token, read, not spelled.** The accent colour comes from the brand token file, with no fallback, so a moved token is loud rather than silently stale (`src/styles.py`). The cost of that choice is that the app does not start while the path is stale.
+* **One token, read, not spelled.** The accent colour comes from the brand token file, with no fallback, so a moved token is loud rather than silently stale (`src/styles.py`). The cost of that choice is that the app does not start outside an APK.audio checkout.
 * **Degrade a tab, not the app.** USB and PDF tabs import cleanly without `pyusb` / PyMuPDF and disable themselves (`usb_devices_tab.py`, `PdfToMd/converter.py`).
 * **Approximate, in the safe direction.** `GitIgnoreMatcher` reads only the root `.gitignore` and over-matches rather than under-matches (`src/utils_module.py`).
 
 ---
 
 ## ⚠️ Known gaps
-* Does not start: stale brand-token path in `src/styles.py` (above).
-* `ConfigManager.get_drive_url()` defaults to one specific Google Drive folder URL when `drive_url` is unset.
+* "Zip & Drive" opens a browser only when `drive_url` is set in `src/config.ini`; unset, it logs that and opens nothing.
 * The Web Crawler tab writes `scrapes/` into whatever directory the app was started from; `.gitignore` does not cover `scrapes/`.
 
 ## 🛣 Plans

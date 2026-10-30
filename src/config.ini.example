@@ -17,3 +17,5 @@ web_url =
 pdf_folder =
 pdf_filter =
 make_zip = True
+; the folder 'Zip & Drive' opens in the browser; empty = open nothing
+drive_url =

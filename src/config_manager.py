@@ -113,7 +113,10 @@ class ConfigManager:
         self._save_config()
 
     def get_drive_url(self):
-        return self.config['General'].get('drive_url', 'https://drive.google.com/drive/u/0/folders/0B0yR0b5T78SKazVhQ3JGLXNrUk0?resourcekey=0-q-4Rsd1Q611mSbfvYImUAQ')
+        """The folder 'Zip & Drive' opens, from config.ini's `drive_url`. Empty when
+        unset: a default here would be one person's private Drive folder shipped to
+        every clone, so an unset URL opens nothing and says so."""
+        return self.config['General'].get('drive_url', '').strip()
 
     def log_process(self, action, details):
         """
