@@ -1,7 +1,7 @@
 # Part of the APK.audio project — http://APK.audio — made by Anthony Kuzub
 # MIT Licence. Free, for everyone, for ever. Full text in LICENSE at the root.
 """gui_module.py — FolderCrawlerApp, the Tk root window and the only place the
-ten tabs and the six pipeline modules meet.
+twelve tabs and the six pipeline modules meet.
 
 Owns: the notebook and its tabs, the shared ConfigManager, and the worker
 threads that a crawl or a regeneration runs on. It is the composition root; the
@@ -13,12 +13,13 @@ THE THREAD RULE, which is what this header exists for. Tkinter is not
 thread-safe: every widget call must happen on the thread that created the root.
 _crawl_thread and _regen_thread run off it as daemon threads, so NOTHING inside
 them may touch a widget directly -- they hand work back with
-`self.root.after(0, ...)`, and every one of the ten call sites below does. A
-widget updated straight from a worker fails intermittently and far from the
-cause, which is the failure this rule prevents.
+`self.root.after(0, ...)`, as the seven call sites below do. _regen_thread
+breaks it: its messagebox.showinfo/showerror run on the worker. A widget
+updated straight from a worker fails intermittently and far from the cause,
+which is the failure this rule prevents.
 
 Daemon threads by design: closing the window kills a running crawl rather than
-hanging on it. A crawl leaves a complete EVERYTHING.LOG or none.
+hanging on it. A crawl leaves a complete EVERYTHING.py.LOG or none.
 """
 
 import tkinter as tk
