@@ -2,6 +2,8 @@
 
 > 📷 **Capture Crawler** ("Py Crawl" in its title bar) — a Tkinter desktop tool that crawls a source folder into one readable dump, a map and a comment extract, can rebuild the folder from the dump, and carries a drawer of converters beside it.
 
+📚 **Wiki:** [Documentation/README.md](Documentation/README.md) — [principles](Documentation/%F0%9F%8F%9BPhilosophy/PRINCIPLES.md), [architecture](Documentation/%F0%9F%A7%A9Manual%20and%20Artifacts/ARCHITECTURE.md), [delivery](Documentation/%F0%9F%8C%8DPublishing/DELIVERY.md).
+
 ---
 
 ## 🧩 Architectural Role
