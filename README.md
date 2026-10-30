@@ -42,7 +42,7 @@ A crawl of `<target>` writes `<target>/.crawler/<folder>-<timestamp>/`:
 | `Crawl.log` | `DataSaver` | The run log. |
 | `*.zip` | `zip_output_directory` | Only with **make zip** on. |
 
-It also drops a `.gitignore` inside `.crawler/` and appends `.crawler/` to the target's own `.gitignore` when it has one. The separator is the contract between `saver_module.py` and `regenerator_module.py`: change one and regeneration silently writes one big file.
+It also writes a `.gitignore` of `*` inside `.crawler/`, and adds `.crawler/` to the target's own `.gitignore` — appending to an existing one, or **creating one** when the target has none. The separator is the contract between `saver_module.py` and `regenerator_module.py`: change one and regeneration silently writes one big file.
 
 ### Config
 `src/config.ini` holds the last folder, twenty recent folders, the zip flag, web URL, PDF folders and a `[ProcessLog]` that gains a dated line each run. It is **untracked** and seeded from `src/config.ini.example` on first run (`src/config_manager.py`); it is rewritten every crawl, so hand edits do not survive.
