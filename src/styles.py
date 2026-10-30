@@ -14,21 +14,20 @@ Style object, no widget configuration, which is why it can be imported before
 a root window exists. Per-widget styles are built by gui_module and the tabs.
 """
 
-# The accent is stated once, in APK:PODS/APK:BareMetal/SRC/contracts/tokens/brand.json,
-# and
-# read here rather than spelled. No fallback and no second spelling: a default
-# would go on painting the old colour after the token moved, which is the drift
-# `./.apk.scripts/check.sh brand` exists to refuse. PLAN-218.01.
+# The accent and its hover are stated once, in contracts/tokens/brand.json at the
+# APK.audio repository root, and read here rather than spelled. No fallback and
+# no second spelling: a default would go on painting the old colour after the
+# token moved, which is the drift `./.apk.scripts/check.sh brand` exists to
+# refuse. PLAN-218.01.
 import json as _json
 import os as _os
 
-# Spelled from the repository root down, APK:PODS included. The pre-reorg
-# layout -- the bare metal tree sitting directly under the checkout, with no
-# APK:PODS above it -- was tried first here until PLAN-1026.02, and it has
-# not resolved anywhere in this tree since the DOCKERS reorg: one stat call per
-# parent directory against a layout the tree forbids. One arm, and it answers.
-_REL_BRAND_PARTS = ("APK:PODS", "APK:BareMetal", "SRC", "contracts", "tokens",
-                    "brand.json")
+# Found by walking up from this file to the first ancestor that holds
+# contracts/tokens/brand.json -- the monorepo root, wherever this repo is
+# checked out under it. (Until 2026-10 this spelled the pre-reorg
+# APK:PODS/APK:BareMetal/SRC/contracts/... path, which no longer exists, so the
+# window never opened.)
+_REL_BRAND_PARTS = ("contracts", "tokens", "brand.json")
 _dir = _os.path.abspath(__file__)
 _brand_path = None
 
@@ -44,21 +43,23 @@ while True:
 
 if not _brand_path:
     raise FileNotFoundError(
-        "Could not locate brand token file "
-        "'APK:PODS/APK:BareMetal/SRC/contracts/tokens/brand.json' "
-        f"walking up from '{_os.path.abspath(__file__)}'"
+        "Could not locate the brand token file 'contracts/tokens/brand.json' "
+        f"walking up from '{_os.path.abspath(__file__)}'. The crawler reads its "
+        "accent from the APK.audio monorepo; run it from a checkout of that repo."
     )
 
 try:
     with open(_brand_path, encoding="utf-8") as _brand_tokens:
-        _ACCENT = _json.load(_brand_tokens)["accent"]["hex"].upper()
-except OSError as _err:
+        _BRAND = _json.load(_brand_tokens)
+    _ACCENT = _BRAND["accent"]["hex"].upper()
+    _ACCENT_HOVER = _BRAND["accentHover"]["hex"].upper()
+except (OSError, KeyError, ValueError) as _err:
     raise FileNotFoundError(
-        f"Failed to read brand token file at '{_brand_path}': {_err}"
+        f"Failed to read the accent from brand token file '{_brand_path}': {_err}"
     ) from _err
 
 COLOR_PRIMARY = _ACCENT         # Solar Orange (Main buttons, active tabs)
-COLOR_PRIMARY_HOVER = "#FFB057" # Bright Amber (Hover states)
+COLOR_PRIMARY_HOVER = _ACCENT_HOVER  # brand accentHover (hover states)
 COLOR_BACKGROUND_APP = "#121212"        # Deep Void (Main window background)
 COLOR_BACKGROUND_SURFACE = "#1E1E1E"    # Gunmetal (Cards, sidebars, panels)
 COLOR_BACKGROUND_INPUT = "#2C2C2C"      # Slightly lighter for input fields
