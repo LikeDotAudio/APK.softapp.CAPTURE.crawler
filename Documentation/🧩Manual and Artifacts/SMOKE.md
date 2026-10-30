@@ -12,4 +12,4 @@ Is `CAPTURE.crawler` deployed? Written by `.apk.scripts/smoke.py` from the modul
 
 Re-run: `python3 .apk.scripts/smoke.py PODS/POD.THIN/Softapps/CAPTURE/CAPTURE.crawler`
 
-<!-- smoke:sig 35be33ec67f0 since 2026-10-30 12:51 EDT -->
+<!-- smoke:sig 1076cb92cbfc since 2026-10-30 12:51 EDT -->
