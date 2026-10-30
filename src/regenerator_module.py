@@ -18,7 +18,6 @@ import os
 import re
 import threading
 import inspect
-from tkinter import messagebox
 from .utils_module import debug_log, current_version
 
 class ProjectRegenerator:
