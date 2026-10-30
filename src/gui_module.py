@@ -13,8 +13,8 @@ THE THREAD RULE, which is what this header exists for. Tkinter is not
 thread-safe: every widget call must happen on the thread that created the root.
 _crawl_thread and _regen_thread run off it as daemon threads, so NOTHING inside
 them may touch a widget directly -- they hand work back with
-`self.root.after(0, ...)`, as the seven call sites below do. _regen_thread
-breaks it: its messagebox.showinfo/showerror run on the worker. A widget
+`self.root.after(0, ...)`, as every call site below does -- including
+_regen_thread's closing messagebox, which is a widget too. A widget
 updated straight from a worker fails intermittently and far from the cause,
 which is the failure this rule prevents.
 
@@ -319,10 +319,10 @@ class FolderCrawlerApp:
         
         if success:
             self.config_manager.log_process("Regeneration Success", f"Restored to {destination_directory}")
-            messagebox.showinfo("Success", f"Restored to:\n{destination_directory}")
+            self.root.after(0, lambda: messagebox.showinfo("Success", f"Restored to:\n{destination_directory}"))
         else:
             self.config_manager.log_process("Regeneration Fail", "Error occurred")
-            messagebox.showerror("Error", "Regeneration failed. Check log.")
+            self.root.after(0, lambda: messagebox.showerror("Error", "Regeneration failed. Check log."))
 
     # ---
 
@@ -355,6 +355,8 @@ class FolderCrawlerApp:
                 self._log(f"Opening URL: {url}", "import")
             except Exception as e:
                 self._log(f"❌ Error opening URL: {e}", "header")
+        else:
+            self._log("ℹ️ No drive_url set in src/config.ini — not opening a Drive folder.", "header")
         
         # 2. Find and Highlight Zip (if exists)
         if self.output_dir and os.path.exists(self.output_dir):
