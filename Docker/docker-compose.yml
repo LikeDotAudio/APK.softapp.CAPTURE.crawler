@@ -43,6 +43,9 @@ services:
     tmpfs:
       - /tmp:size=128m
     environment:
+      # THE POD incoming/api reports (PLAN-3430.01): every POD.workers service says
+      # POD.workers, wherever its image happens to build its sources.
+      APK_POD: POD.workers
       # THE BROKER BY NAME on Broker-Mosquitto's network, as every worker.
       MQTT_HOST: ${APK_WORKER_MQTT_HOST:-broker}
       MQTT_PORT: ${APK_WORKER_MQTT_PORT:-1883}
