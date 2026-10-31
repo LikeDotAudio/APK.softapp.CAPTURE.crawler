@@ -1,0 +1,54 @@
+# Worker-CRAWLER — the crawl pipeline as a worker on the bus (LOOSE-workers-convert-rest).
+#   docker compose -f 'PODS/POD.workers/Docker/docker-compose.yml' up -d --build crawler
+#   docker compose -f 'PODS/POD.THIN/Softapps/CAPTURE/CAPTURE.crawler/Docker/docker-compose.yml' build
+#
+# THE BUILD CONTEXT IS THIS REPOSITORY (`context: ..` in the compose file
+#    beside this one), not the APK.audio root: the root's .dockerignore keeps
+#    every PODS/POD.THIN/Softapps/**/*.py out of root-context builds
+#    (PLAN-3422.01 — softapp Python is never served), and a worker builds from
+#    its own repository anyway, so one tool's build never touches another's.
+#
+# THE RUNNER BY TAG. The Python runner (apk_plugin_runner, the twin of the
+#    crate the Rust workers link) comes from the public APK.plugin.SDK at a
+#    tag, as the Rust workers' Cargo.lock pins it; `runner/python` there is
+#    DISCOVERY.Engine/SRC/RUNNER/python as published. Tags never move; the
+#    commit is checked so a re-pointed tag fails the build, not the bench.
+#
+# ONLY THE PIPELINE. src/ holds the Tk GUI and its tabs too; the image takes the
+#    six modules the crawl runs on (none imports Tk) and worker/. No pip: the
+#    pipeline is standard library, and python3-paho-mqtt is Debian's.
+
+# ---------- the runner, from the SDK ----------
+FROM debian:bookworm-slim AS sdk
+ARG SDK=https://github.com/LikeDotAudio/APK.plugin.SDK
+ARG SDK_TAG=sdk-v0.7
+ARG SDK_COMMIT=017faf3df6f49b79b18b0199d1df2a9987972580
+RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates \
+ && rm -rf /var/lib/apt/lists/* \
+ && git clone --quiet --depth 1 --branch "$SDK_TAG" "$SDK" /sdk \
+ && test "$(git -C /sdk rev-parse HEAD)" = "$SDK_COMMIT" \
+ && mkdir -p /out \
+ && cp /sdk/runner/python/apk_plugin_runner.py /sdk/runner/python/apk_plugin_api.py \
+       /sdk/runner/python/apk_plugin_panels.py /sdk/runner/python/apk_plugin_health.py /out/
+
+# ---------- runtime ----------
+FROM debian:bookworm-slim
+# python3-paho-mqtt is 1.6 on bookworm; the runner speaks 1.x and 2.x.
+RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-paho-mqtt \
+ && rm -rf /var/lib/apt/lists/* \
+ && useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin worker
+COPY --from=sdk /out/apk_plugin_runner.py /out/apk_plugin_api.py /out/apk_plugin_panels.py /opt/apk/runner/
+# The healthcheck under the name the compose file calls, as Dockerfile.python installs it.
+COPY --from=sdk /out/apk_plugin_health.py /usr/local/bin/apk-plugin-health
+RUN chmod 755 /usr/local/bin/apk-plugin-health
+COPY ["src/__init__.py", "src/crawler_module.py", "src/saver_module.py", "src/extractor_module.py", \
+      "src/file_processor_module.py", "src/utils_module.py", "/opt/apk/crawler/src/"]
+COPY ["worker/apk_worker_crawler.py", "worker/crawl_job.py", "worker/config.ini", "/opt/apk/crawler/worker/"]
+# The root is read-only (compose): no .pyc is written; output unbuffered for `docker logs`.
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/opt/apk/runner
+# Not root: the worker opens no port and touches no device.
+USER worker
+WORKDIR /tmp
+ENTRYPOINT ["python3", "/opt/apk/crawler/worker/apk_worker_crawler.py"]

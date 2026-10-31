@@ -14,6 +14,7 @@ The principles this code keeps, each pointed at the line that keeps it. Ecosyste
 | 6 | **Prune, don't filter late.** `.gitignore`d directories are skipped during the walk, not after it. | `src/crawler_module.py:77`, `:113` |
 | 7 | **Degrade a tab, not the app.** Without PyMuPDF the PDF tab, without `apk_webscraper` the Web Crawler tab, disable themselves. | `src/tabs/PdfToMd/converter.py:27`, `src/tabs/WebCrawler/web_crawler_tab.py` |
 | 8 | **One owner per capability.** Site crawling is CAPTURE.WebScraper's (robots, rate limit, provenance); USB listing is the SERIAL_COM plugin's. This app fronts the first and no longer duplicates the second. | `src/tabs/WebCrawler/web_crawler_tab.py`; no USB tab |
+| 9 | **An upload is untrusted.** The worker refuses a path that leaves the staging folder and a zip symlink rather than rewriting them, counts unpacked bytes as it decompresses, and removes its staging folder before it answers. | `worker/crawl_job.py` `safe_relpath`, `unzip`, `crawl`; `tests/test_worker.py` |
 
 ## Where the code still falls short
 

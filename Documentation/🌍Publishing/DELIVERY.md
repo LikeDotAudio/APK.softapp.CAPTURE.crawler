@@ -11,6 +11,7 @@ How it is built, tested and shipped, and where it lands.
 | Check | `python3 -m pytest -q tests`; `timeout 6 python3 main.py` (exit 124 = window held open). | By hand — the one command; no CI by the root's hand-run rule. |
 | Lands | On the desktop of whoever installs it, launched from the app menu or `run_crawler.sh`. | — |
 | Image | The Softapps tree is copied into **WEB.Frontend-Assets** (`Portal-WebStatic`), but the root `.dockerignore` drops `Softapps/**/*.py` and nginx 404s `.sh`/`.ini`; what lands at `/APK:Softapps/CAPTURE/CAPTURE.crawler/` is `display.json`, the icon, the desktop template and docs. The app does not run there. | Copy automatic on `up-stack.sh WEB.Frontend-Assets`. |
+| Worker image | `Docker/Dockerfile` → `worker-crawler:local`, container `Worker-CRAWLER` in project `workers`. Context is this repository (`.dockerignore` trims it); the Python runner is cloned from APK.plugin.SDK `sdk-v0.7` (commit checked); only the six pipeline modules and `worker/` are copied. Up with `docker compose -f PODS/POD.workers/Docker/docker-compose.yml up -d --build crawler`. | By hand. |
 | Publish | `git push` to <https://github.com/LikeDotAudio/APK.softapp.CAPTURE.crawler>; `.apk.scripts/deploy_all.py` pushes every submodule. No public URL. | Run by hand. |
 | Smoke | `.apk.scripts/smoke.py` checks HEAD is on origin ([SMOKE](../%F0%9F%A7%A9Manual%20and%20Artifacts/SMOKE.md)). | Run by hand. |
 

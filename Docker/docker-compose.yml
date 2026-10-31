@@ -1,0 +1,72 @@
+# Worker-CRAWLER — the crawl pipeline (crawler_module → saver/extractor), answering jobs on the bus (LOOSE-workers-convert-rest).
+#     docker compose -f 'PODS/POD.workers/Docker/docker-compose.yml' up -d --build
+# Mountable on its own as well; it then lands in the same `workers` project:
+#     docker compose -f 'PODS/POD.THIN/Softapps/CAPTURE/CAPTURE.crawler/Docker/docker-compose.yml' up -d --build
+#
+# A job CARRIES THE FOLDER — the desktop tool crawls a folder on disk, a worker
+# has none and gets no host mount. Publish JSON to
+# APK.audio/System/Protocols/crawler/outgoing/job:
+#     {"job_id": "<yours>", "name": "project", "filename": "project.zip", "content_b64": "<the .zip bytes>"}
+#     {"job_id": "<yours>", "name": "project", "files": [{"path": "pkg/a.py", "text": "..."}]}
+#     (optional "extensions": [".py", ".md"], "respect_gitignore": false)
+# The answer, with the same job_id, on .../crawler/incoming/result: MAP.txt,
+# EVERYTHING.py.LOG, EXTRACTED_COMMENTS_AND_DOCS.LOG and Crawl.log as text.
+# Its self-description, retained, on .../crawler/incoming/api.
+#
+# NO PORT. The bus is the only door, which is the point of a worker.
+
+# ONE PROJECT FOR THE POD — every worker stack declares it, so a stack brought
+# up alone joins the pod rather than opening a project beside it.
+name: workers
+
+services:
+  crawler:
+    build:
+      # This repository (see the Dockerfile's header for why not the APK.audio
+      # root); its own .dockerignore trims .git, .venv and run residue.
+      context: ".."
+      dockerfile: "Docker/Dockerfile"
+    image: worker-crawler:local
+    container_name: Worker-CRAWLER
+    restart: unless-stopped
+    labels:
+      audio.apk.purpose: "worker: crawls a folder posted as a job on crawler/outgoing/job into a map, a dump and a comment extract"
+    # Nothing to ask for: no port, no device, no raw socket. The image runs as
+    # an unprivileged user with no file capabilities.
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    # The runner's health file and each job's staged folder and outputs
+    # (removed before the job is answered): the only writable path of a
+    # read-only root, sized for one job at max_unpacked_bytes (16 MiB) staged
+    # plus its dump, extract and map.
+    tmpfs:
+      - /tmp:size=128m
+    environment:
+      # THE BROKER BY NAME on Broker-Mosquitto's network, as every worker.
+      MQTT_HOST: ${APK_WORKER_MQTT_HOST:-broker}
+      MQTT_PORT: ${APK_WORKER_MQTT_PORT:-1883}
+      APK_MQTT_USERNAME: ${APK_MQTT_USERNAME:-}
+      APK_MQTT_PASSWORD: ${APK_MQTT_PASSWORD:-}
+      APK_NODE: ${APK_NODE:-}
+      APK_IMAGE_REV: ${APK_IMAGE_REV:-unstamped}
+    networks: [default, bus]
+    healthcheck:
+      # The Python runner's probe: the timestamp its telemetry tick writes into /tmp.
+      test: ["CMD", "apk-plugin-health"]
+      interval: 60s
+      start_interval: 5s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+# Every worker stack repeats this block verbatim; `include:` merges top-level
+# sections and an identical declaration is what makes that merge a no-op.
+networks:
+  default:
+    name: workers
+  # Broker-Mosquitto's network (project apk-audio). The broker is protected and
+  # brought up first (DockTor ensure_broker), so this exists before any worker.
+  bus:
+    external: true
+    name: apk-audio_default

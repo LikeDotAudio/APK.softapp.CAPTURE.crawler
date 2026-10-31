@@ -48,4 +48,26 @@ Output: `<target>/.crawler/<folder>-<timestamp>/`. The README's tables list ever
 - `timeout 6 python3 main.py` → window stays up until killed (exit 124).
 - A stubbed regenerator under `mainloop()`: both messagebox calls ran on the main thread.
 
-No ports, no MQTT.
+## The worker (`worker/`, LOOSE-workers-convert-rest)
+
+The same pipeline, on the bus, as `Worker-CRAWLER` in [POD.workers](../../../../../../POD.workers/README.md):
+
+```
+…/crawler/outgoing/job ─▶ apk_worker_crawler.run_job_agent (own MQTT session, network thread)
+  {"job_id", "name", "content_b64": <.zip> | "files": [{path, text|content_b64}],
+   "extensions"?, "respect_gitignore"?}
+                            └─▶ job lane thread: crawl_job.handle_job
+                                  safe paths + ceilings ([crawler] in worker/config.ini)
+                                  stage under /tmp/crawl-*/in/<name>/ ─▶ Crawler + DataSaver + extractor
+                                  read MAP.txt, EVERYTHING.py.LOG, comments, Crawl.log; rm the stage
+…/crawler/incoming/result ◀── {"schema":1, "job_id", "tool":"CAPTURE.crawler", "ok", "error", "elapsed_ms",
+                               "result": {name, files_in, files_crawled, map, everything, comments, log}}
+```
+
+The job carries the folder (a `.zip` or a file list); the worker has no host mount. A path that is
+absolute or climbs out with `..`, and a zip symlink, are refused; the upload, unpacked bytes, file
+count and answer size each have a ceiling. On the Python runner (`apk_plugin_runner`), so config,
+last will, self test and the retained `incoming/api` (`kind: worker`) come with it. Tests:
+`tests/test_worker.py`.
+
+No ports. The desktop app itself speaks no MQTT.
