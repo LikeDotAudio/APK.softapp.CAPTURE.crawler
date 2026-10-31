@@ -11,7 +11,8 @@
 # THE RUNNER BY TAG. The Python runner (apk_plugin_runner, the twin of the
 #    crate the Rust workers link) comes from the public APK.plugin.SDK at a
 #    tag, as the Rust workers' Cargo.lock pins it; `runner/python` there is
-#    DISCOVERY.Engine/SRC/RUNNER/python as published. Tags never move; the
+#    DISCOVERY.Engine/SRC/RUNNER/python as published, `contracts/python` the
+#    monorepo's contracts/python. Tags never move; the
 #    commit is checked so a re-pointed tag fails the build, not the bench.
 #
 # ONLY THE PIPELINE. src/ holds the Tk GUI and its tabs too; the image takes the
@@ -21,15 +22,17 @@
 # ---------- the runner, from the SDK ----------
 FROM debian:bookworm-slim AS sdk
 ARG SDK=https://github.com/LikeDotAudio/APK.plugin.SDK
-ARG SDK_TAG=sdk-v0.8
-ARG SDK_COMMIT=7e5061004f38eefb79b29b8b973516ea32ae46a5
+ARG SDK_TAG=sdk-v0.9
+ARG SDK_COMMIT=132cdae81b1a9a996c9a86fd94486510fe8e921d
 RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates \
  && rm -rf /var/lib/apt/lists/* \
  && git clone --quiet --depth 1 --branch "$SDK_TAG" "$SDK" /sdk \
  && test "$(git -C /sdk rev-parse HEAD)" = "$SDK_COMMIT" \
  && mkdir -p /out \
  && cp /sdk/runner/python/apk_plugin_runner.py /sdk/runner/python/apk_plugin_api.py \
-       /sdk/runner/python/apk_plugin_panels.py /sdk/runner/python/apk_plugin_health.py /out/
+       /sdk/runner/python/apk_plugin_panels.py /sdk/runner/python/apk_plugin_health.py /out/ \
+ && cp -r /sdk/contracts/python/apkaudio_contracts /out/apkaudio_contracts \
+ && rm -rf /out/apkaudio_contracts/__pycache__
 
 # ---------- runtime ----------
 FROM debian:bookworm-slim
@@ -38,6 +41,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends python3 python3
  && rm -rf /var/lib/apt/lists/* \
  && useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin worker
 COPY --from=sdk /out/apk_plugin_runner.py /out/apk_plugin_api.py /out/apk_plugin_panels.py /opt/apk/runner/
+# contracts/python from the same tag (sdk-v0.9 is the first to ship it), so
+# incoming/api reports a contract_version instead of null (PLAN-3432.01).
+COPY --from=sdk /out/apkaudio_contracts /opt/apk/runner/apkaudio_contracts
 # The healthcheck under the name the compose file calls, as Dockerfile.python installs it.
 COPY --from=sdk /out/apk_plugin_health.py /usr/local/bin/apk-plugin-health
 RUN chmod 755 /usr/local/bin/apk-plugin-health
