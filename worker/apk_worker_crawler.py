@@ -184,13 +184,10 @@ def _expect(condition, why="not as expected"):
 
 
 def main():
-    # A WORKER, NOT A PLUGIN, in the `kind` GET /plugins reads. The Rust
-    # runner takes it as `main!(kind = "worker", …)`; the Python runner's
-    # serve() has no such argument yet, so the document it builds is given
-    # the word here (apk_plugin_api.PluginApi already accepts `kind`).
-    runner.apk_plugin_api.PluginApi = functools.partial(runner.apk_plugin_api.PluginApi, kind="worker")
+    # A WORKER, NOT A PLUGIN, in the `kind` GET /plugins reads: the Python
+    # runner's twin of `main!(kind = "worker", …)` (sdk-v0.8).
     runner.main(token=MODULE, config_ini=CONFIG_INI, self_test=self_test, run=[run_job_agent],
-                plugin_crate=PLUGIN_CRATE, plugin_version=PLUGIN_VERSION, pod="POD.THIN")
+                plugin_crate=PLUGIN_CRATE, plugin_version=PLUGIN_VERSION, pod="POD.THIN", kind="worker")
 
 
 if __name__ == "__main__":
