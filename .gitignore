@@ -4,7 +4,7 @@
 # paths from whichever machine ran it. It was tracked until 2026-08-29 and
 # carried 603 log lines and twenty of this developer's directories into every
 # clone (PLAN-125.02). config_manager.py seeds it from config.ini.example.
-src/config.ini
+SRC/src/config.ini
 
 # Crawl output and the intake corpus. CLAUDE.md §4: .ignore de-ranks these for
 # search; this keeps them out of the index in the first place.

@@ -7,13 +7,15 @@ How to use it and how it works inside. A Tk desktop app ("Thick crawler"): crawl
 ## Use
 
 ```bash
-python3 installation.py     # pip install --user -r requirements.txt; writes ~/.local/share/applications/Crawler.desktop
-./run_crawler.sh            # or: python3 main.py   (run_crawler.bat on Windows)
+python3 SRC/installation.py # .venv + requirements.txt; writes ~/.local/share/applications/Crawler.desktop
+SRC/run_crawler.sh          # or: python3 SRC/main.py   (SRC/run_crawler.bat on Windows)
 ```
 
 It must run from an APK.audio checkout: `src/styles.py` reads the accent from `contracts/tokens/brand.json` at the monorepo root.
 
 ## Entry points
+
+Every path in the tables below is under `SRC/` (the house stack shape: `Docker/` + `SRC/` + README).
 
 | Path | Role |
 |---|---|

@@ -22,4 +22,4 @@ The principles this code keeps, each pointed at the line that keeps it. Ecosyste
 - **`GitIgnoreMatcher` reads only the root `.gitignore`** and over-matches (`src/utils_module.py`).
 - **Local colours.** Apart from the brand accent, the palette is literals in `src/styles.py` (dark only; no light theme).
 - **The Web Crawler tab writes `scrapes/` into the launch directory.**
-- `display.json` names `entry: main.py` without `tech`, so the OS walker lists a Tk app as `tech: "web"`.
+- `display.json` named `entry: main.py` (now `SRC/main.py`) without `tech`, so the OS walker lists a Tk app as `tech: "web"`.

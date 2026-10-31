@@ -14,6 +14,7 @@
 ---
 
 ## ⚙️ Repository Overview
+**Layout** (the house stack shape): `Docker/` (the worker image), `SRC/` (all the source — `main.py`, `src/`, `worker/`, `tests/`, `requirements.txt`, the installer, launch scripts and desktop template), `Documentation/`, `display.json` (`"entry": "SRC/main.py"`) and this README. Source paths below are relative to `SRC/`.
 A Python 3 / Tkinter application. `main.py` builds a `tk.Tk()` root and hands it to `FolderCrawlerApp` (`src/gui_module.py`), the composition root. Twelve tabs sit in one notebook:
 
 | # | Tab | Module | What it does |
@@ -51,12 +52,12 @@ It also writes a `.gitignore` of `*` inside `.crawler/`, which makes git ignore 
 ---
 
 ## 🚀 Usage & Integration
-* **Install**: `python3 installation.py` — creates `.venv` (`--system-site-packages`, so the distro's tkinter is visible), installs `requirements.txt` and CAPTURE.WebScraper (the sibling checkout, else its git repository) into it — never the system Python — then writes `~/.local/share/applications/Crawler.desktop` from the tracked `Crawler.desktop` template with `@PROJECT_DIR@` resolved. The template in git is never rewritten.
-* **Run**: `./run_crawler.sh` (cds here, clears `VIRTUAL_ENV`, runs `.venv/bin/python main.py`, else `/usr/bin/python3 main.py`), `run_crawler.bat` on Windows, or `python3 main.py`.
+* **Install**: `python3 SRC/installation.py` — creates `.venv` (`--system-site-packages`, so the distro's tkinter is visible), installs `requirements.txt` and CAPTURE.WebScraper (the sibling checkout, else its git repository) into it — never the system Python — then writes `~/.local/share/applications/Crawler.desktop` from the tracked `Crawler.desktop` template with `@PROJECT_DIR@` resolved. The template in git is never rewritten.
+* **Run**: `SRC/run_crawler.sh` (cds into `SRC/`, clears `VIRTUAL_ENV`, runs `.venv/bin/python main.py`, else `/usr/bin/python3 main.py`), `run_crawler.bat` on Windows, or `python3 main.py`.
 * **Does it start today?** **Yes** (checked 2026-10-30: `timeout 6 python3 main.py` holds the window open until killed). `src/styles.py` walks up from itself to the first ancestor holding `contracts/tokens/brand.json` (the APK.audio root) and reads `accent` and `accentHover`; outside a monorepo checkout it raises `FileNotFoundError` by design ("no fallback").
 * **Checked without the GUI** (2026-10-30): `Crawler` + `DataSaver` + `CommentAndMarkdownExtractor` on a scratch folder wrote all four files above, and `ProjectRegenerator` rebuilt the folder from `EVERYTHING.py.LOG`.
-* **Tests**: `python3 -m pytest -q tests` — the save → regenerate round trip (byte for byte, whitespace kept), the target's `.gitignore` left alone, and the Web Crawler tab driving `apk_webscraper` against a local `http.server` (skipped when WebScraper is not importable). 4 passed on 2026-10-30; with `tests/test_worker.py` (the worker's job, no broker) 21 passed.
-* **Web Portal Entry**: none that opens in a browser. `display.json` names `"entry": "main.py"` without `"tech"`, so the OS application walker (`PODS/POD.THIN/WEB.OsApi/SRC/server.py`, `walk_project()`) lists it with `tech: "web"` — `OS/system/project-apps.json` carries exactly that.
+* **Tests**: `python3 -m pytest -q SRC/tests` — the save → regenerate round trip (byte for byte, whitespace kept), the target's `.gitignore` left alone, and the Web Crawler tab driving `apk_webscraper` against a local `http.server` (skipped when WebScraper is not importable). 4 passed on 2026-10-30; with `tests/test_worker.py` (the worker's job, no broker) 21 passed.
+* **Web Portal Entry**: none that opens in a browser. `display.json` names `"entry": "SRC/main.py"` without `"tech"`, so the OS application walker (`PODS/POD.THIN/WEB.OsApi/SRC/server.py`, `walk_project()`) lists it with `tech: "web"` — `OS/system/project-apps.json` carries exactly that (url `/repo/…/CAPTURE.crawler/SRC/main.py` since the move into `SRC/`).
 * **Ports / MQTT**: the desktop app none. **As a worker** (`worker/`, `Docker/`): `Worker-CRAWLER` in POD.workers answers `APK.audio/System/Protocols/crawler/outgoing/job` on `…/incoming/result` — the job carries the folder (a `.zip` as `content_b64`, or `files: [{path, text|content_b64}]`), the answer carries `MAP.txt`, `EVERYTHING.py.LOG`, the comment extract and `Crawl.log` as text. No port. Checked over the bus 2026-10-30: a 40-file zip of `src/` → `ok`, 34 files crawled, 45 ms.
 * **Remote Repository**: `https://github.com/LikeDotAudio/APK.softapp.CAPTURE.crawler.git`
 

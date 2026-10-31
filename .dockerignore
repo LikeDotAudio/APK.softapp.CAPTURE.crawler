@@ -1,5 +1,5 @@
 # The worker image's build context is this repository (Docker/docker-compose.yml,
-# `context: ..`). The Dockerfile COPYs only src/'s crawl pipeline and worker/;
+# `context: ..`). The Dockerfile COPYs only SRC/src/'s crawl pipeline and SRC/worker/;
 # this keeps the rest — and anything a run leaves behind — off the daemon.
 .git
 .venv
@@ -8,5 +8,5 @@
 **/__pycache__
 **/*.pyc
 Documentation
-tests
-src/config.ini
+SRC/tests
+SRC/src/config.ini

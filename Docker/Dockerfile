@@ -15,8 +15,9 @@
 #    monorepo's contracts/python. Tags never move; the
 #    commit is checked so a re-pointed tag fails the build, not the bench.
 #
-# ONLY THE PIPELINE. src/ holds the Tk GUI and its tabs too; the image takes the
-#    six modules the crawl runs on (none imports Tk) and worker/. No pip: the
+# ONLY THE PIPELINE. SRC/src/ holds the Tk GUI and its tabs too; the image takes
+#    the six modules the crawl runs on (none imports Tk) and SRC/worker/, at the
+#    same src/ + worker/ layout under /opt/apk/crawler that SRC/ has. No pip: the
 #    pipeline is standard library, and python3-paho-mqtt is Debian's.
 
 # ---------- the runner, from the SDK ----------
@@ -47,9 +48,9 @@ COPY --from=sdk /out/apkaudio_contracts /opt/apk/runner/apkaudio_contracts
 # The healthcheck under the name the compose file calls, as Dockerfile.python installs it.
 COPY --from=sdk /out/apk_plugin_health.py /usr/local/bin/apk-plugin-health
 RUN chmod 755 /usr/local/bin/apk-plugin-health
-COPY ["src/__init__.py", "src/crawler_module.py", "src/saver_module.py", "src/extractor_module.py", \
-      "src/file_processor_module.py", "src/utils_module.py", "/opt/apk/crawler/src/"]
-COPY ["worker/apk_worker_crawler.py", "worker/crawl_job.py", "worker/config.ini", "/opt/apk/crawler/worker/"]
+COPY ["SRC/src/__init__.py", "SRC/src/crawler_module.py", "SRC/src/saver_module.py", "SRC/src/extractor_module.py", \
+      "SRC/src/file_processor_module.py", "SRC/src/utils_module.py", "/opt/apk/crawler/src/"]
+COPY ["SRC/worker/apk_worker_crawler.py", "SRC/worker/crawl_job.py", "SRC/worker/config.ini", "/opt/apk/crawler/worker/"]
 # The root is read-only (compose): no .pyc is written; output unbuffered for `docker logs`.
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \

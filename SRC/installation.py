@@ -16,7 +16,8 @@ REQUIREMENTS = os.path.join(PROJECT_DIRECTORY, "requirements.txt")
 VENV = os.path.join(PROJECT_DIRECTORY, ".venv")
 # CAPTURE.WebScraper -- the crawler the Web Crawler tab drives -- as a package:
 # the sibling checkout in the monorepo when there is one, else its repository.
-WEBSCRAPER_CHECKOUT = os.path.join(os.path.dirname(PROJECT_DIRECTORY), "CAPTURE.WebScraper")
+# PROJECT_DIRECTORY is the stack's SRC/; the sibling stack sits two levels up.
+WEBSCRAPER_CHECKOUT = os.path.join(os.path.dirname(os.path.dirname(PROJECT_DIRECTORY)), "CAPTURE.WebScraper")
 WEBSCRAPER_REMOTE = "git+https://github.com/LikeDotAudio/APK.softapp.CAPTURE.WebScraper.git"
 
 

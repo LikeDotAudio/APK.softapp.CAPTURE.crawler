@@ -11,8 +11,9 @@ import threading
 
 import pytest
 
+# tests/ -> SRC/ -> CAPTURE.crawler/ -> CAPTURE/, where the sibling stack sits.
 SIBLING = os.environ.get("APK_WEBSCRAPER_SRC") or os.path.join(
-    os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "CAPTURE.WebScraper")
+    os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))), "CAPTURE.WebScraper")
 try:
     import apk_webscraper  # noqa: F401
 except ImportError:
