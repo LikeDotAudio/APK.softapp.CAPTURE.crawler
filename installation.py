@@ -13,20 +13,34 @@ ICON_PATH = os.path.join(PROJECT_DIRECTORY, "crawler_icon.svg")
 EXEC_PATH = os.path.join(PROJECT_DIRECTORY, "run_crawler.sh")
 REQUIREMENTS = os.path.join(PROJECT_DIRECTORY, "requirements.txt")
 
+VENV = os.path.join(PROJECT_DIRECTORY, ".venv")
+# CAPTURE.WebScraper -- the crawler the Web Crawler tab drives -- as a package:
+# the sibling checkout in the monorepo when there is one, else its repository.
+WEBSCRAPER_CHECKOUT = os.path.join(os.path.dirname(PROJECT_DIRECTORY), "CAPTURE.WebScraper")
+WEBSCRAPER_REMOTE = "git+https://github.com/LikeDotAudio/APK.softapp.CAPTURE.WebScraper.git"
+
+
+def venv_python():
+    return os.path.join(VENV, "Scripts" if os.name == "nt" else "bin", "python")
+
+
 def install_dependencies():
-    """Installs dependencies for the system Python (no virtual environment)."""
-    python = "/usr/bin/python3" if os.name != "nt" and os.path.exists("/usr/bin/python3") else sys.executable
-    print(f"Installing dependencies for {python}...")
+    """Installs dependencies into this app's own venv (.venv), never the system
+    Python: no --user, no --break-system-packages (2026-10-30 audit).
 
-    base_command = [python, "-m", "pip", "install", "--user", "-r", REQUIREMENTS]
+    --system-site-packages so the distro's tkinter (python3-tk) is visible; the
+    pinned requirements still win inside the venv."""
+    base = "/usr/bin/python3" if os.name != "nt" and os.path.exists("/usr/bin/python3") else sys.executable
+    if not os.path.exists(venv_python()):
+        print(f"Creating {VENV} from {base}...")
+        subprocess.check_call([base, "-m", "venv", "--system-site-packages", VENV])
+    python = venv_python()
+    print(f"Installing dependencies into {VENV}...")
+    subprocess.check_call([python, "-m", "pip", "install", "-r", REQUIREMENTS])
+    source = WEBSCRAPER_CHECKOUT if os.path.isfile(os.path.join(WEBSCRAPER_CHECKOUT, "pyproject.toml")) else WEBSCRAPER_REMOTE
+    print(f"Installing CAPTURE.WebScraper from {source}...")
+    subprocess.check_call([python, "-m", "pip", "install", source])
 
-    try:
-        subprocess.check_call(base_command)
-    except subprocess.CalledProcessError:
-        # Debian/Ubuntu mark the system Python as externally managed (PEP 668).
-        # --user still installs into ~/.local only, leaving distro packages alone.
-        print("Retrying with --break-system-packages (PEP 668 externally-managed environment)...")
-        subprocess.check_call(base_command + ["--break-system-packages"])
 
 def install_desktop_shortcut():
     """Writes the launcher into ~/.local/share/applications, resolving Exec= and

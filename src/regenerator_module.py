@@ -19,6 +19,7 @@ import re
 import threading
 import inspect
 from .utils_module import debug_log, current_version
+from .saver_module import BLOCK_PATTERN, BLOCK_TAIL
 
 class ProjectRegenerator:
     def __init__(self, log_callback=None):
@@ -43,7 +44,7 @@ class ProjectRegenerator:
                 content = f.read()
 
             # Regex to split files based on the separator used in saver_module
-            file_blocks = re.split(r'#{37}\n### File: (.+)\n#{37}\n', content)
+            file_blocks = re.split(BLOCK_PATTERN, content)
             
             if len(file_blocks) <= 1:
                 if self.log_callback:
@@ -94,9 +95,13 @@ class ProjectRegenerator:
 
                 try:
                     os.makedirs(os.path.dirname(new_file_path), exist_ok=True)
-                    with open(new_file_path, 'w', encoding='utf-8') as outfile:
-                        outfile.write(file_content.strip()) # strip specific newlines added by split?
-                        # Actually file_content usually has a trailing newline from the read
+                    # Remove exactly what format_block added, nothing else: the
+                    # old .strip() ate the file's own leading/trailing whitespace,
+                    # so a regenerated file was never byte-identical.
+                    if file_content.endswith(BLOCK_TAIL):
+                        file_content = file_content[:-len(BLOCK_TAIL)]
+                    with open(new_file_path, 'w', encoding='utf-8', newline='') as outfile:
+                        outfile.write(file_content)
                 except Exception as e:
                     if self.log_callback:
                         self.log_callback(f"❌ Error creating {new_file_path}: {e}", "header")

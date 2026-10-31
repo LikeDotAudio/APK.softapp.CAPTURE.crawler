@@ -11,3 +11,6 @@ src/config.ini
 .crawler/
 __pycache__/
 *.pyc
+
+# installation.py's virtual environment
+.venv/

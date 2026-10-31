@@ -5,7 +5,11 @@
 # Navigate to the script's directory
 cd "$(dirname "$0")"
 
-# Run the application with the system Python (no virtual environment).
-# VIRTUAL_ENV is cleared so an editor-activated venv cannot hijack the run.
+# Run with this app's own venv (installation.py creates .venv), else the
+# system Python. VIRTUAL_ENV is cleared so an editor-activated venv of some
+# other project cannot hijack the run.
 unset VIRTUAL_ENV
+if [ -x .venv/bin/python ]; then
+  exec .venv/bin/python main.py
+fi
 exec /usr/bin/python3 main.py

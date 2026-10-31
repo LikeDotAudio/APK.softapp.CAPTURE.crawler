@@ -19,7 +19,7 @@ It must run from an APK.audio checkout: `src/styles.py` reads the accent from `c
 |---|---|
 | `main.py` | `tk.Tk()` → `FolderCrawlerApp(root, start_dir)` → `mainloop()` |
 | `src/gui_module.py` | `FolderCrawlerApp`: the notebook, the shared `ConfigManager`, `_crawl_thread`, `_regen_thread`, open-folder / Zip & Drive helpers |
-| `src/tabs/` | the tabs: select folder, file types, view logs, visual explorer, regenerate, USB devices, Web Crawler, PDF→MD, CSV→JSON, JSON→CSV, JSON converter, pretty print |
+| `src/tabs/` | the tabs: select folder, file types, view logs, visual explorer, regenerate, Web Crawler (front end to CAPTURE.WebScraper's `apk_webscraper`), PDF→MD, CSV→JSON, JSON→CSV, JSON converter, pretty print |
 | `src/styles.py` | the palette (accent + hover from the brand token) |
 | `src/config_manager.py` | `src/config.ini` (untracked; seeded from `config.ini.example`) |
 

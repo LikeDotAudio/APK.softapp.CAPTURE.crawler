@@ -45,7 +45,6 @@ from .tabs.regenerate_tab import RegenerateTab
 from .tabs.view_logs_tab import ViewLogsTab
 from .tabs.WebCrawler.web_crawler_tab import WebCrawlerTab
 from .tabs.visual_explorer import VisualExplorerTab
-from .tabs.usb_devices_tab import USBDevicesTab
 from .tabs.PdfToMd import PdfToMdTab
 from .tabs.csv_to_json_tab import CsvToJsonTab
 from .tabs.json_to_csv_tab import JsonToCsvTab
@@ -147,7 +146,6 @@ class FolderCrawlerApp:
         self.tab_web = WebCrawlerTab(self.notebook, self._log, self.config_manager)
         self.tab_visual = VisualExplorerTab(self.notebook, self)
         self.tab_regen = RegenerateTab(self.notebook, self._start_regeneration)
-        self.tab_usb = USBDevicesTab(self.notebook)
         self.tab_pdf = PdfToMdTab(self.notebook, self._log, self.config_manager)
         self.tab_csv = CsvToJsonTab(self.notebook)
         self.tab_json_csv = JsonToCsvTab(self.notebook)
@@ -159,13 +157,14 @@ class FolderCrawlerApp:
         self.notebook.add(self.tab_view, text=" 📑 3. VIEW LOGS ")
         self.notebook.add(self.tab_visual, text=" 🗺️ 4. VISUAL EXPLORER ")
         self.notebook.add(self.tab_regen, text=" 🛠️ 5. REGENERATE ")
-        self.notebook.add(self.tab_usb, text=" 🔍 6. USB DEVICES ")
-        self.notebook.add(self.tab_web, text=" 🌐 7. WEB CRAWLER ")
-        self.notebook.add(self.tab_pdf, text=" 📄 8. PDF TO MD ")
-        self.notebook.add(self.tab_csv, text=" 📊 9. CSV TO JSON ")
-        self.notebook.add(self.tab_json_csv, text=" 🔄 10. JSON TO CSV ")
-        self.notebook.add(self.tab_json_conv, text=" 🛠️ 11. JSON FORMAT ")
-        self.notebook.add(self.tab_json_pretty, text=" ✨ 12. PRETTY PRINT ")
+        # The USB DEVICES tab was dropped (2026-10-30): the SERIAL_COM plugin lists every
+        # USB device on the bus (OS Serial tab), with no vendor table of its own to keep.
+        self.notebook.add(self.tab_web, text=" 🌐 6. WEB CRAWLER ")
+        self.notebook.add(self.tab_pdf, text=" 📄 7. PDF TO MD ")
+        self.notebook.add(self.tab_csv, text=" 📊 8. CSV TO JSON ")
+        self.notebook.add(self.tab_json_csv, text=" 🔄 9. JSON TO CSV ")
+        self.notebook.add(self.tab_json_conv, text=" 🛠️ 10. JSON FORMAT ")
+        self.notebook.add(self.tab_json_pretty, text=" ✨ 11. PRETTY PRINT ")
 
         # 3. Bottom Area for Global Actions
         bottom_frame = ttk.Frame(self.root)
@@ -241,28 +240,13 @@ class FolderCrawlerApp:
         try:
             os.makedirs(self.output_dir, exist_ok=True)
             
-            # 1. Create a .gitignore INSIDE .crawler so everything inside is ignored
+            # A .gitignore INSIDE .crawler holding "*" ignores the folder and
+            # itself, so git never sees the output. The TARGET's own .gitignore
+            # is not touched: this tool does not own that repo (2026-10-30 audit).
             crawler_root = os.path.join(target_dir, ".crawler")
             with open(os.path.join(crawler_root, ".gitignore"), "w") as f:
                 f.write("*\n")
-            
-            # 2. Add .crawler/ to the TARGET directory's .gitignore if it exists
-            target_gitignore = os.path.join(target_dir, ".gitignore")
-            ignore_line = "\n.crawler/\n"
-            
-            if os.path.exists(target_gitignore):
-                with open(target_gitignore, "r") as f:
-                    content = f.read()
-                if ".crawler/" not in content:
-                    with open(target_gitignore, "a") as f:
-                        f.write(ignore_line)
-            else:
-                # Optional: create a .gitignore in the target folder if it's not there?
-                # Usually better to only do it if the user wants it, but for a crawler 
-                # that creates hidden folders, it's polite.
-                with open(target_gitignore, "w") as f:
-                    f.write(ignore_line.strip() + "\n")
-                    
+
         except OSError as e:
              self._log(f"❌ Error creating output dir or gitignore: {e}", "header")
              return

@@ -17,6 +17,18 @@ import datetime
 import inspect
 from .utils_module import debug_log, current_version
 
+# THE ROUND-TRIP CONTRACT, written once. regenerator_module imports these; it
+# does not restate the shape. tests/test_roundtrip.py crawls a fixture tree,
+# regenerates it and compares byte for byte.
+SEPARATOR = "#" * 37
+BLOCK_PATTERN = r"#{37}\n### File: (.+)\n#{37}\n"
+BLOCK_TAIL = "\n\n"   # what format_block adds after a file's content
+
+
+def format_block(relative_path, content):
+    """One file's block in EVERYTHING.py.LOG."""
+    return f"{SEPARATOR}\n### File: {relative_path}\n{SEPARATOR}\n{content}{BLOCK_TAIL}"
+
 class DataSaver:
     def __init__(self, output_dir, log_callback=None):
         self.output_dir = output_dir

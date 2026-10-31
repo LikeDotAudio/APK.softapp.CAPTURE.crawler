@@ -7,11 +7,18 @@ How it is built, tested and shipped, and where it lands.
 | Step | What happens | Automated? |
 |---|---|---|
 | Build | None: Python 3 + Tk. Dependencies pinned in `requirements.txt` (bs4, markdownify, pymupdf / pymupdf4llm 0.3.4, pandas, openpyxl, …). | — |
-| Install | `python3 installation.py`: `pip install --user -r requirements.txt` for `/usr/bin/python3` (retries with `--break-system-packages` on PEP 668), then resolves `@PROJECT_DIR@` in the `Crawler.desktop` template into `~/.local/share/applications/Crawler.desktop`. | By hand, per workstation. |
-| Check | `python3 -m py_compile src/*.py`; `timeout 6 python3 main.py` (exit 124 = window held open). | No CI (no `.github/`), no tests. |
+| Install | `python3 installation.py`: creates `.venv` (system site packages visible for tkinter), installs `requirements.txt` and CAPTURE.WebScraper into it, then resolves `@PROJECT_DIR@` in the `Crawler.desktop` template into `~/.local/share/applications/Crawler.desktop`. | By hand, per workstation. |
+| Check | `python3 -m pytest -q tests`; `timeout 6 python3 main.py` (exit 124 = window held open). | By hand — the one command; no CI by the root's hand-run rule. |
 | Lands | On the desktop of whoever installs it, launched from the app menu or `run_crawler.sh`. | — |
 | Image | The Softapps tree is copied into **WEB.Frontend-Assets** (`Portal-WebStatic`), but the root `.dockerignore` drops `Softapps/**/*.py` and nginx 404s `.sh`/`.ini`; what lands at `/APK:Softapps/CAPTURE/CAPTURE.crawler/` is `display.json`, the icon, the desktop template and docs. The app does not run there. | Copy automatic on `up-stack.sh WEB.Frontend-Assets`. |
 | Publish | `git push` to <https://github.com/LikeDotAudio/APK.softapp.CAPTURE.crawler>; `.apk.scripts/deploy_all.py` pushes every submodule. No public URL. | Run by hand. |
 | Smoke | `.apk.scripts/smoke.py` checks HEAD is on origin ([SMOKE](../%F0%9F%A7%A9Manual%20and%20Artifacts/SMOKE.md)). | Run by hand. |
 
 Not automated: installation, any GUI test, and checking the app still starts after the brand token or a tab changes.
+
+## Delivered from the 2026-10-30 audit
+- **Save → regenerate round-trip test** — `tests/test_roundtrip.py` crawls a fixture tree (leading/trailing blank lines, no final newline, a `### File:` line inside content), regenerates and compares byte for byte. It found a real defect: the regenerator `.strip()`ped every file. The separator is now written once in `saver_module.py` (`SEPARATOR`, `BLOCK_PATTERN`, `BLOCK_TAIL`, `format_block`), `crawler_module` writes through `format_block` and `regenerator_module` imports the pattern and removes exactly `BLOCK_TAIL`. Verified: `python3 -m pytest -q tests` → 4 passed.
+- **Web Crawler tab fronts CAPTURE.WebScraper** — `downloader.py` / `parser.py` (spoofed Chrome UA, no delay, no robots, no provenance) deleted; `web_crawler_tab.py` calls `apk_webscraper.crawl()` (WebScraper's new package) with a log callback and a per-file callback, and is inert with a message when the package is missing. The crawl now honours robots.txt, the per-host rate limit, the size cap and writes manifests and `scrapes/INDEX.json`. Verified: `tests/test_web_tab.py` against a local `http.server`.
+- **USB tab dropped** — `src/tabs/usb_devices_tab.py` (sysfs walk + `COMMON_VENDORS` table) removed; the SERIAL_COM plugin's bus listing (OS Serial tab) is the one USB listing. Recoverable from history.
+- **The target's `.gitignore` is not edited** — `gui_module._start_crawl` writes only `.crawler/.gitignore` (`*`, which ignores the folder and itself). Verified: `tests/test_roundtrip.py::test_crawl_does_not_touch_the_targets_gitignore`; `timeout 8 python3 main.py` still starts (exit 124).
+- **Installer uses a venv** — `installation.py` creates `.venv` (`--system-site-packages` for tkinter), installs `requirements.txt` and CAPTURE.WebScraper into it, no `--user`/`--break-system-packages`; `run_crawler.sh` prefers `.venv/bin/python`; `.venv/` gitignored. Verified: `py_compile`, `bash -n`, and a `--system-site-packages` venv sees tkinter; the installer itself was not run (it installs from the network).

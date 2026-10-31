@@ -1,153 +1,152 @@
 # Part of the APK.audio project — http://APK.audio — made by Anthony Kuzub
 # MIT Licence. Free, for everyone, for ever. Full text in LICENSE at the root.
-"""Tk tab wiring the crawler's three parts together around two queues.
+"""Tk front end for CAPTURE.WebScraper -- the monorepo's one polite crawler.
 
-Owns url_queue, md_queue and visited_urls, and hands the same objects to
-Downloader, Parser and ResultsView. Each start REPLACES both queues and
-re-assigns them onto those components by attribute, so a component that
-captured its queue at construction would keep working the abandoned one.
+Until 2026-10-30 this tab carried its own requests + markdownify scraper
+(downloader.py / parser.py) with a spoofed Chrome User-Agent, no delay, no
+robots.txt and no provenance. It now calls `apk_webscraper.crawl()`, so every
+crawl started here obeys the target's robots.txt, the per-host rate limit and
+size cap in CAPTURE.WebScraper's config.ini, writes `.provenance.json` beside
+each fetched file and records the corpus in `<out>/INDEX.json`.
 
-The output path -- scrapes/crawl-<netloc with dots turned to dashes> -- is
-derived here for the preview and again inside Downloader for the write. Both
-root it at os.getcwd(), so a crawl lands where the app was started from, not
-beside this file.
+`apk_webscraper` is a pip package (CAPTURE.WebScraper's pyproject.toml);
+installation.py installs it into this app's venv. Without it the tab says so
+and stays inert -- it does not fall back to a second scraper.
 
-The last URL is remembered through config_manager. Nothing here joins the
-worker threads: this tab never learns that a crawl has finished.
+Output goes to `scrapes/` under the folder the app was started from, laid out
+as CAPTURE.WebScraper lays it out (`<host>-<path>`, `-MD`, `-MEDIA/<host>/`).
 """
 
-import tkinter as tk
-from tkinter import ttk, messagebox
-import queue
 import os
+import subprocess
+import threading
+import tkinter as tk
+from tkinter import messagebox, ttk
 from urllib.parse import urlparse
 
-from .downloader import Downloader
-from .parser import Parser
 from .view import ResultsView
 
+try:
+    import apk_webscraper
+    from apk_webscraper import engine as webscraper_engine
+except ImportError:              # the tab degrades, the app does not
+    apk_webscraper = None
+    webscraper_engine = None
+
+MISSING = ("CAPTURE.WebScraper (package apk_webscraper) is not installed. "
+           "Run installation.py, or: pip install <monorepo>/PODS/POD.THIN/Softapps/CAPTURE/CAPTURE.WebScraper")
+
+
+def output_paths(url, out_root):
+    """(html folder, markdown folder) CAPTURE.WebScraper will write for `url`."""
+    _, folder = webscraper_engine.plan(url)
+    return os.path.join(out_root, folder), os.path.join(out_root, folder + "-MD")
+
+
 class WebCrawlerTab(ttk.Frame):
-    def __init__(self, notebook, log_callback, config_manager):
+    def __init__(self, notebook, log_callback, config_manager, out_root=None):
         super().__init__(notebook)
         self.log_callback = log_callback
         self.config_manager = config_manager
-        
-        # Communication queues
-        self.url_queue = queue.Queue()
-        self.md_queue = queue.Queue()
-        self.visited_urls = set()
-
-        # Instantiate components
+        self.out_root = out_root or os.path.join(os.getcwd(), "scrapes")
+        self.current_output_directory = None
+        self.running = False
         self.results_view = ResultsView(self)
-        self.parser = Parser(log_callback, self.md_queue, self.results_view.add_file_to_tree)
-        self.downloader = Downloader(log_callback, self.md_queue, self.url_queue, self.visited_urls, self.results_view.add_file_to_tree)
-
         self._setup_ui()
         self._load_last_url()
 
     def _setup_ui(self):
-        # Configuration Frame
-        config_frame = ttk.LabelFrame(self, text="Web Crawler Settings")
+        config_frame = ttk.LabelFrame(self, text="Web Crawler (CAPTURE.WebScraper)")
         config_frame.pack(fill="x", padx=10, pady=5)
 
         ttk.Label(config_frame, text="Starting URL:").grid(row=0, column=0, padx=5, pady=5)
         self.url_entry = ttk.Entry(config_frame, width=50)
         self.url_entry.grid(row=0, column=1, padx=5, pady=5, sticky="ew")
         self.url_entry.bind("<KeyRelease>", self._update_folder_preview)
-        
+
         ttk.Label(config_frame, text="Output Folder:").grid(row=1, column=0, padx=5, pady=5)
-        self.folder_display = ttk.Label(config_frame, text="[Enter a URL to see output path]", foreground="#E0E0E0")
+        self.folder_display = ttk.Label(config_frame, text="[Enter a URL to see output path]")
         self.folder_display.grid(row=1, column=1, padx=5, pady=5, sticky="w")
 
         self.scrape_media = tk.BooleanVar()
-        ttk.Checkbutton(config_frame, text="Scrape Media", variable=self.scrape_media).grid(row=2, column=0, columnspan=2, padx=5, pady=5, sticky="w")
+        ttk.Checkbutton(config_frame, text="Scrape Media (target host only)", variable=self.scrape_media
+                        ).grid(row=2, column=0, columnspan=2, padx=5, pady=5, sticky="w")
 
-        # Buttons Frame
         btn_frame = ttk.Frame(self)
         btn_frame.pack(fill="x", padx=10, pady=5)
-        
         self.btn_start = ttk.Button(btn_frame, text=" 🚀 Start Crawl ", command=self._start_crawl)
         self.btn_start.pack(side="left", padx=5)
-        
-        self.btn_open = ttk.Button(btn_frame, text=" 📂 Open Output Folder ", command=self._open_output_folder)
-        self.btn_open.pack(side="left", padx=5)
-        
-        # Results View
+        ttk.Button(btn_frame, text=" 📂 Open Output Folder ", command=self._open_output_folder).pack(side="left", padx=5)
+        if apk_webscraper is None:
+            self.btn_start.state(["disabled"])
+            ttk.Label(self, text=MISSING, wraplength=700).pack(fill="x", padx=10)
         self.results_view.pack(fill="both", expand=True)
 
     def _load_last_url(self):
         last_url = self.config_manager.get_web_url()
         if last_url:
             self.url_entry.insert(0, last_url)
-            self._update_folder_preview()
-        else:
-            self.folder_display.config(text="[Enter a URL to see output path]", foreground="gray")
+        self._update_folder_preview()
 
     def _update_folder_preview(self, event=None):
         url = self.url_entry.get().strip()
+        parsed = urlparse(url)
         if not url:
-            self.folder_display.config(text="[Enter a URL to see output path]", foreground="gray")
-            return
-        
-        try:
-            parsed = urlparse(url)
-            if parsed.netloc:
-                folder_name = "crawl-" + parsed.netloc.replace('.', '-')
-                preview_path = os.path.join("scrapes", folder_name)
-                self.folder_display.config(text=preview_path, foreground="#E0E0E0")
-            else:
-                self.folder_display.config(text="[Invalid URL format]", foreground="red")
-        except ValueError:
-            self.folder_display.config(text="[Error parsing URL]", foreground="red")
+            self.folder_display.config(text="[Enter a URL to see output path]")
+        elif not parsed.scheme or not parsed.netloc:
+            self.folder_display.config(text="[Invalid URL format]")
+        elif webscraper_engine is None:
+            self.folder_display.config(text="[CAPTURE.WebScraper not installed]")
+        else:
+            self.folder_display.config(text=output_paths(url, self.out_root)[0])
 
     def _start_crawl(self):
-        url = self.url_entry.get().strip()
-        if not url:
-            messagebox.showwarning("Warning", "Please enter a URL")
+        if apk_webscraper is None:
+            messagebox.showerror("Web Crawler", MISSING)
             return
-        
+        if self.running:
+            messagebox.showinfo("Web Crawler", "A crawl is already running.")
+            return
+        url = self.url_entry.get().strip()
         parsed = urlparse(url)
-        if not parsed.scheme or not parsed.netloc:
+        if parsed.scheme not in ("http", "https") or not parsed.netloc:
             messagebox.showerror("Error", "Invalid URL")
             return
-
         self.config_manager.set_web_url(url)
-        
-        # Clear previous results
         self.results_view.clear_tree()
-        self.visited_urls.clear()
-        self.url_queue = queue.Queue() # Re-initialize queues
-        self.md_queue = queue.Queue()
-        
-        # Update components with new queues
-        self.parser.md_queue = self.md_queue
-        self.downloader.url_queue = self.url_queue
-        self.downloader.md_queue = self.md_queue
-        
-        # Determine output directory for markdown
-        folder_name = "crawl-" + parsed.netloc.replace('.', '-')
-        project_root = os.getcwd()
-        md_directory = os.path.join(project_root, "scrapes", folder_name + "-MD")
-        html_directory = os.path.join(project_root, "scrapes", folder_name)
+        html_dir, _ = output_paths(url, self.out_root)
+        self.current_output_directory = html_dir
+        self.results_view.set_current_output_directory(html_dir)
+        self.running = True
+        self.btn_start.state(["disabled"])
+        threading.Thread(target=self._run, args=(url, self.scrape_media.get()), daemon=True).start()
 
-        self.results_view.set_current_output_directory(html_directory)
-        self.downloader.current_output_directory = html_directory
-        
-        # Start workers
-        parser_thread = self.parser.start_worker(md_directory)
-        self.downloader.start_crawl(url, self.scrape_media.get())
-        
-        # We might need to handle the parser_thread joining later, maybe in a monitor thread
-        
+    def _run(self, url, media):
+        """Worker thread: no Tk calls except through after() (log_callback and
+        add_file_to_tree are thread-safe the way the rest of the app uses them)."""
+        self.log_callback(f"Starting crawl for: {url}", "header")
+        try:
+            stats = apk_webscraper.crawl(url, out=self.out_root, media=media,
+                                         logger=lambda line: self.log_callback(line, "file"),
+                                         on_file=self.results_view.add_file_to_tree)
+            self.log_callback(f"Crawl finished: {stats}", "header")
+        except Exception as error:     # a crawl that dies says so in the log
+            self.log_callback(f"❌ Crawl failed: {error}", "header")
+        finally:
+            self.running = False
+            self.after(0, lambda: self.btn_start.state(["!disabled"]))
+
     def _open_output_folder(self):
-        if self.downloader.current_output_directory and os.path.exists(self.downloader.current_output_directory):
-            import subprocess
+        directory = self.current_output_directory
+        if directory and os.path.exists(directory):
             try:
-                if os.name == 'nt': os.startfile(self.downloader.current_output_directory)
-                elif os.uname().sysname == 'Darwin': subprocess.run(['open', self.downloader.current_output_directory], check=True)
-                else: subprocess.run(['xdg-open', self.downloader.current_output_directory], check=True)
-            except Exception as e:
-                self.log_callback(f"❌ Error opening folder: {e}", "header")
+                if os.name == "nt":
+                    os.startfile(directory)
+                elif os.uname().sysname == "Darwin":
+                    subprocess.run(["open", directory], check=True)
+                else:
+                    subprocess.run(["xdg-open", directory], check=True)
+            except Exception as error:
+                self.log_callback(f"❌ Error opening folder: {error}", "header")
         else:
             self.log_callback("ℹ️ No active output directory found. Start a crawl first.", "header")
-

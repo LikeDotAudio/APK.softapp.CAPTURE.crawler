@@ -20,6 +20,7 @@ import shutil
 import inspect
 import re
 from .file_processor_module import FileProcessor
+from .saver_module import format_block
 from .utils_module import debug_log, current_version, GitIgnoreMatcher
 
 class Crawler:
@@ -155,12 +156,7 @@ class Crawler:
                             if self.log_callback:
                                 self.log_callback(f"    [APPENDING] {item} to EVERYTHING.py.LOG", "import")
 
-                            self.saver.write_everything(
-                                f"#####################################\n"
-                                f"### File: {relative_path}\n"
-                                f"#####################################\n"
-                                f"{content}\n\n"
-                            )
+                            self.saver.write_everything(format_block(relative_path, content))
                             
                             if self.extractor:
                                 self.extractor.extract_from_file(file_path, relative_path)
