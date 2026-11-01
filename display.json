@@ -1,6 +1,9 @@
 {
   "name": "Capture Crawler",
   "category": "CAPTURE",
+  "group": "Ingest and Capture",
+  "subGroup": "Web Ingest",
+  "stage": "10",
   "icon": "\ud83d\udcf7",
   "description": "Data Capture, Ingestion & Scrapers component for APK.audio ecosystem.",
   "entry": "SRC/main.py",
