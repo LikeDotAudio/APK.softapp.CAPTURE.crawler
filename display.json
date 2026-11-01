@@ -1,8 +1,8 @@
 {
   "name": "Capture Crawler",
   "category": "CAPTURE",
-  "group": "Ingest and Capture",
-  "subGroup": "Web Ingest",
+  "group": "Ingest & Capture",
+  "subGroup": "Capture Tools",
   "stage": "10",
   "icon": "\ud83d\udcf7",
   "description": "Data Capture, Ingestion & Scrapers component for APK.audio ecosystem.",
