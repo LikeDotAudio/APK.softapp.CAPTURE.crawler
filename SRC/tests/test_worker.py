@@ -145,3 +145,21 @@ def test_the_result_shape_is_pinned():
     out = crawl_job.handle_job(files_job(), LIMITS)
     assert sorted(out) == ["elapsed_ms", "error", "job_id", "ok", "result", "schema", "tool"]
     assert sorted(out["result"]) == ["comments", "everything", "files_crawled", "files_in", "log", "map", "name"]
+
+
+def test_the_manifest_parses_and_reads_every_config_key():
+    """worker/agent.toml — what the runner reads at start for the loopback
+    telemetry (ROAD-3472) — parses, names port 8232 and lists every [crawler]
+    key code reads. The runner by APK_PLUGIN_RUNNER_PATH or the monorepo's."""
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    for path in (os.environ.get("APK_PLUGIN_RUNNER_PATH"),
+                 os.path.join(here, *[".."] * 5, "POD.THICK", "DISCOVERY.Engine", "SRC", "RUNNER", "python")):
+        if path and os.path.isdir(path) and path not in sys.path:
+            sys.path.insert(0, path)
+    runner = pytest.importorskip("apk_plugin_runner")
+    with open(os.path.join(here, "worker", "agent.toml"), encoding="utf-8") as handle:
+        manifest = runner.Manifest.parse(handle.read())
+    assert (manifest.name, manifest.kind, manifest.telemetry_port) == (crawl_job.MODULE, "worker", 8232)
+    with open(os.path.join(here, "worker", "config.ini"), encoding="utf-8") as handle:
+        keys = runner.ini_to_json(handle.read())[crawl_job.MODULE].keys()
+    assert manifest.unread_config_keys(keys) == 0

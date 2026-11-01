@@ -43,7 +43,7 @@ def _load_runner():
     """On PYTHONPATH in the image; APK_PLUGIN_RUNNER_PATH or the monorepo's
     DISCOVERY.Engine/SRC/RUNNER/python on a bench."""
     for path in (os.environ.get("APK_PLUGIN_RUNNER_PATH"),
-                 os.path.join(HERE, *[".."] * 5, "POD.THICK", "DISCOVERY.Engine", "SRC", "RUNNER", "python")):
+                 os.path.join(HERE, *[".."] * 6, "POD.THICK", "DISCOVERY.Engine", "SRC", "RUNNER", "python")):
         if path and os.path.isdir(path) and path not in sys.path:
             sys.path.insert(0, path)
     import apk_plugin_runner
@@ -101,7 +101,7 @@ def run_job_agent(host: str, port: int) -> None:
     def answer(doc):
         print("🧰 [%s] job %s → ok=%s (%s ms) %s" % (MODULE, json.dumps(doc.get("job_id")), doc.get("ok"),
                                                    doc.get("elapsed_ms"), doc.get("error") or ""))
-        client.publish(result_topic(), json.dumps(doc), qos=1, retain=False)
+        _counted(client.publish(result_topic(), json.dumps(doc), qos=1, retain=False))
 
     lane = JobLane(functools.partial(_guarded_job, limits=limits), answer)
 
@@ -116,7 +116,7 @@ def run_job_agent(host: str, port: int) -> None:
             return
         refused = lane.offer(bytes(message.payload or b""))
         if refused is not None:
-            c.publish(result_topic(), json.dumps(refused), qos=1, retain=False)
+            _counted(c.publish(result_topic(), json.dumps(refused), qos=1, retain=False))
 
     client.on_connect = on_connect
     client.on_message = on_message
@@ -132,8 +132,19 @@ def run_job_agent(host: str, port: int) -> None:
           file=sys.stderr)
 
 
+def _counted(info) -> None:
+    """A result publish, COUNTED in the loopback telemetry (ROAD-3472): paho
+    answers a refused publish with a non-zero `rc`, not an exception."""
+    runner.published(getattr(info, "rc", 0) == 0)
+
+
 def _guarded_job(payload: bytes, limits) -> dict:
-    """handle_job never raises on input; anything else is still an answer, not a dead lane."""
+    """handle_job never raises on input; anything else is still an answer, not a dead lane.
+
+    One job taken off outgoing/job and run is this worker's packet (ROAD-3472):
+    `running` until the first, `serving` after. A job answered `busy` never
+    reaches here and is not counted."""
+    runner.packet_received()
     try:
         return crawl_job.handle_job(payload, limits)
     except Exception as error:                          # noqa: BLE001
@@ -185,9 +196,12 @@ def _expect(condition, why="not as expected"):
 
 def main():
     # A WORKER, NOT A PLUGIN, in the `kind` GET /plugins reads: the Python
-    # runner's twin of `main!(kind = "worker", …)` (sdk-v0.8).
+    # runner's twin of `main!(kind = "worker", …)` (sdk-v0.8). `manifest=` is
+    # `main!(…, manifest = "agent.toml")`: GET /status and /telemetry on the
+    # loopback port agent.toml declares (ROAD-3472, sdk-v2.0).
     runner.main(token=MODULE, config_ini=CONFIG_INI, self_test=self_test, run=[run_job_agent],
-                plugin_crate=PLUGIN_CRATE, plugin_version=PLUGIN_VERSION, pod="POD.THIN", kind="worker")
+                plugin_crate=PLUGIN_CRATE, plugin_version=PLUGIN_VERSION, pod="POD.THIN", kind="worker",
+                manifest="agent.toml")
 
 
 if __name__ == "__main__":

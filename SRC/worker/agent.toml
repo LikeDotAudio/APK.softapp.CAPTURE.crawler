@@ -1,0 +1,29 @@
+# Part of the APK.audio project — http://APK.audio — made by Anthony Kuzub
+# MIT Licence. Free, for everyone, for ever. Full text in LICENSE at the root.
+#
+# WHAT THIS AGENT IS, read by the Python runner at start
+# (`runner.main(..., manifest="agent.toml")` in apk_worker_crawler.py, read
+# beside config.ini — ROAD-3472/3478). Docker/Dockerfile copies it into
+# /opt/apk/crawler/worker/ with config.ini.
+
+[agent]
+name = "crawler"
+kind = "worker"
+title = "Folder crawler (map, dump and comment extract)"
+status = "live"
+summary = "Answers outgoing/job with incoming/result: crawls a folder posted as a .zip or a file list into MAP.txt, a dump and a comment extract, under the job's own job_id."
+
+[telemetry]
+# GET /status and GET /telemetry on 127.0.0.1:8232 — `running` until the first
+# job is taken, `serving` after (a packet is one job the job lane actually
+# runs; a job refused `busy` is not counted). The container is bridge-networked,
+# so NODE.BareMetal reads the same counters off the incoming/telemetry tick.
+# APK_TELEMETRY_PORT moves it; 0 turns it off.
+port = 8232
+
+[config]
+# Every key of config.ini's [crawler] that code reads: raise and enabled by
+# apk_plugin_runner (module_raise, module_enabled), the four ceilings by
+# crawl_job.settings. A key added there and not here is counted in
+# `unread_config_keys`.
+reads = ["raise", "enabled", "max_job_bytes", "max_files", "max_unpacked_bytes", "max_result_bytes"]

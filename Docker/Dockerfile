@@ -24,7 +24,7 @@
 FROM debian:bookworm-slim AS sdk
 ARG SDK=https://github.com/LikeDotAudio/APK.plugin.SDK
 ARG SDK_TAG=sdk-v2.0
-ARG SDK_COMMIT=132cdae81b1a9a996c9a86fd94486510fe8e921d
+ARG SDK_COMMIT=8eb38577c7394bc9a0cb1e56afb45ed5b00b1658
 RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates \
  && rm -rf /var/lib/apt/lists/* \
  && git clone --quiet --depth 1 --branch "$SDK_TAG" "$SDK" /sdk \
@@ -50,7 +50,8 @@ COPY --from=sdk /out/apk_plugin_health.py /usr/local/bin/apk-plugin-health
 RUN chmod 755 /usr/local/bin/apk-plugin-health
 COPY ["SRC/src/__init__.py", "SRC/src/crawler_module.py", "SRC/src/saver_module.py", "SRC/src/extractor_module.py", \
       "SRC/src/file_processor_module.py", "SRC/src/utils_module.py", "/opt/apk/crawler/src/"]
-COPY ["SRC/worker/apk_worker_crawler.py", "SRC/worker/crawl_job.py", "SRC/worker/config.ini", "/opt/apk/crawler/worker/"]
+# agent.toml beside config.ini: the runner reads it there (manifest="agent.toml").
+COPY ["SRC/worker/apk_worker_crawler.py", "SRC/worker/crawl_job.py", "SRC/worker/config.ini", "SRC/worker/agent.toml", "/opt/apk/crawler/worker/"]
 # The root is read-only (compose): no .pyc is written; output unbuffered for `docker logs`.
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
