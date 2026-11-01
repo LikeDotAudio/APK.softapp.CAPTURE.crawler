@@ -38,3 +38,6 @@ Not automated: installation, any GUI test, and checking the app still starts aft
   (this was its only user).
 - Verified: `python3 -m pytest -q SRC/tests` 21 passed; `docker compose -f Docker/docker-compose.yml config -q`;
   the image builds; `check.sh softapp-entries` and `naming.sh` pass.
+
+## Releases
+- **Released `2.0.0`, tag `v2.0.0`** (2026-11-01, ROAD-3452, the owner's V2) — on `sdk-v2.0` (contracts 2.0.0); every manifest says 2.0.0; GitHub release `v2.0.0`.
