@@ -36,6 +36,7 @@ services:
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     read_only: true
+    mem_reservation: 6m
     # The runner's health file and each job's staged folder and outputs
     # (removed before the job is answered): the only writable path of a
     # read-only root, sized for one job at max_unpacked_bytes (16 MiB) staged
