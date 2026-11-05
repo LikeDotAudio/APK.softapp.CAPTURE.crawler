@@ -46,8 +46,50 @@ def _load_runner():
                  os.path.join(HERE, *[".."] * 6, "POD.THICK", "DISCOVERY.Engine", "SRC", "RUNNER", "python")):
         if path and os.path.isdir(path) and path not in sys.path:
             sys.path.insert(0, path)
-    import apk_plugin_runner
+    try:
+        import apk_plugin_runner
+    except ImportError as error:
+        _cannot_start(error)
     return apk_plugin_runner
+
+
+def _cannot_start(error: ImportError):
+    """The runner (or its paho-mqtt) is not importable: a plain problem and exit 1,
+    not a traceback (ROAD-3522). The text is apkaudio_contracts.problems'
+    problem_text when the package is beside the runner (the image) or in the
+    checkout's contracts/python; a short message when it is not."""
+    name = (error.name or "apk_plugin_runner").split(".")[0]
+    if name == "apk_plugin_runner":
+        detail = "the Python plugin runner (apk_plugin_runner) is not importable"
+        fix = ["Set APK_PLUGIN_RUNNER_PATH to DISCOVERY.Engine/SRC/RUNNER/python, or run the worker "
+               "from the APK.audio checkout or its Docker image."]
+    else:
+        detail = "the Python module '%s' is not installed" % name
+        fix = ["pip install %s" % {"paho": "paho-mqtt"}.get(name, name)]
+    try:
+        try:
+            from apkaudio_contracts.problems import problem, problem_text
+        except ImportError:
+            checkout = next((os.path.join(q, "contracts", "python") for q in _parents(HERE)
+                             if os.path.isdir(os.path.join(q, "contracts", "python", "apkaudio_contracts"))), None)
+            if checkout is None:
+                raise
+            sys.path.append(checkout)
+            from apkaudio_contracts.problems import problem, problem_text
+        text = problem_text(problem("config_invalid", detail=detail, subject=name, fix=fix))
+    except ImportError:
+        text = "%s [config_invalid]\n  Fix: %s" % (detail, fix[0])
+    print(text, file=sys.stderr)
+    raise SystemExit(1)
+
+
+def _parents(path):
+    while True:
+        parent = os.path.dirname(path)
+        if parent == path:
+            return
+        yield parent
+        path = parent
 
 
 runner = _load_runner()
