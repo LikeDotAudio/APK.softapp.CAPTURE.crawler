@@ -14,5 +14,5 @@ The documentation for `CAPTURE.crawler`, in the same lanes as the APK.audio mono
 <!-- /wiki:lanes -->
 
 <!-- wiki:smoke -->
-**Smoke test** — ✅ PASS 1/1 since 2026-10-30 12:51 EDT — [results](%F0%9F%A7%A9Manual%20and%20Artifacts/SMOKE.md)
+**Smoke test** — ❌ FAIL 2/3 since 2026-11-12 00:15 EST — [results](%F0%9F%A7%A9Manual%20and%20Artifacts/SMOKE.md)
 <!-- /wiki:smoke -->
