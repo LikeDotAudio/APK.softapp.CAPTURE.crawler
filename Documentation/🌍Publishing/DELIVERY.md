@@ -39,5 +39,11 @@ Not automated: installation, any GUI test, and checking the app still starts aft
 - Verified: `python3 -m pytest -q SRC/tests` 21 passed; `docker compose -f Docker/docker-compose.yml config -q`;
   the image builds; `check.sh softapp-entries` and `naming.sh` pass.
 
+## Delivered 2026-11-11 – 2026-11-12
+
+From this repository's own commits (the commit message is the record):
+
+- pin sdk-v2.4 (ROAD-3731: contracts 2.4.0 published) (`3e9b3b1`)
+
 ## Releases
 - **Released `2.0.0`, tag `v2.0.0`** (2026-11-01, ROAD-3452, the owner's V2) — on `sdk-v2.0` (contracts 2.0.0); every manifest says 2.0.0; GitHub release `v2.0.0`.
