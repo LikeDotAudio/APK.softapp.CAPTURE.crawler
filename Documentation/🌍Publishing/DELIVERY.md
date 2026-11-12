@@ -44,6 +44,10 @@ Not automated: installation, any GUI test, and checking the app still starts aft
 From this repository's own commits (the commit message is the record):
 
 - pin sdk-v2.4 (ROAD-3731: contracts 2.4.0 published) (`3e9b3b1`)
+- wiki: lanes, README and smoke result refreshed (wiki.py + smoke.py) (`3523459`)
+- docs(smoke): pass — results in the wiki (`ab13698`)
+- Dockerfile: SDK_COMMIT is sdk-v2.4's own (24496d9) — it pinned v2.3's 46bba0a under the v2.4 tag, so the sdk stage's clone check failed every rebuild (`0303969`)
+- Dockerfile: take the runner as the SDK tag holds it — module or package — staged in /out/runner (ROAD-3775) (`ba67c63`)
 
 ## Releases
 - **Released `2.0.0`, tag `v2.0.0`** (2026-11-01, ROAD-3452, the owner's V2) — on `sdk-v2.0` (contracts 2.0.0); every manifest says 2.0.0; GitHub release `v2.0.0`.
