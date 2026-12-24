@@ -8,5 +8,6 @@ How to use it and how it is built.
 | Page | What |
 |---|---|
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Architecture — CAPTURE.crawler |
+| [INTERFACES.md](INTERFACES.md) | APK.softapp.CAPTURE.crawler — interfaces and deployment |
 | [SMOKE.md](SMOKE.md) | Smoke test — CAPTURE.crawler |
 <!-- /wiki:index -->
