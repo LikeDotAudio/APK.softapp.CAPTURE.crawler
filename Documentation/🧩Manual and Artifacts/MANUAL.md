@@ -87,5 +87,5 @@ CAUTION: The dump does not hold `__init__.py` files, other file types, or folder
 
 ## Limits
 - Only text types go into the dump.
-- Only the root `.gitignore` is read.
+- The crawler reads only the root `.gitignore`.
 - Worker limits: 8 MiB upload, 5000 files, 16 MiB unpacked, 48 MiB reply.
