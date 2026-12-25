@@ -2,20 +2,22 @@
 
 > 📷 **Capture Crawler** ("Py Crawl" in its title bar) — a Tkinter desktop tool that crawls a source folder into one readable dump, a map and a comment extract, can rebuild the folder from the dump, and carries a drawer of converters beside it.
 
+📖 **Read more:** [Manual](Documentation/%F0%9F%A7%A9Manual%20and%20Artifacts/MANUAL.md) · [Contracts](Documentation/%F0%9F%A4%9DStandards%20and%20Protocols/CONTRACTS.md) · [Character](Documentation/%F0%9F%8F%9BPhilosophy/CHARACTER.md) · [Development ideas](Documentation/%F0%9F%92%A1Notes%20and%20Ideas/DEVELOPMENT-IDEAS.md)
+
 📚 **Wiki:** [Documentation/README.md](Documentation/README.md) — [principles](Documentation/%F0%9F%8F%9BPhilosophy/PRINCIPLES.md), [architecture](Documentation/%F0%9F%A7%A9Manual%20and%20Artifacts/ARCHITECTURE.md), [delivery](Documentation/%F0%9F%8C%8DPublishing/DELIVERY.md).
 
 ---
 
 ## 🧩 Architectural Role
 * **Family**: Softapps · `CAPTURE` (data capture, ingestion and scrapers)
-* **Category**: `CAPTURE` (`display.json` `"category"`); no `group`/`subGroup`
+* **Category**: `CAPTURE`; group `Ingest & Capture` (`display.json`)
 * **Pipeline Stage**: none declared. It is a desktop tool, not a portal page.
 
 ---
 
 ## ⚙️ Repository Overview
 **Layout** (the house stack shape): `Docker/` (the worker image), `SRC/` (all the source — `main.py`, `src/`, `worker/`, `tests/`, `requirements.txt`, the installer, launch scripts and desktop template), `Documentation/`, `display.json` (`"entry": "SRC/main.py"`) and this README. Source paths below are relative to `SRC/`.
-A Python 3 / Tkinter application. `main.py` builds a `tk.Tk()` root and hands it to `FolderCrawlerApp` (`src/gui_module.py`), the composition root. Twelve tabs sit in one notebook:
+A Python 3 / Tkinter application. `main.py` builds a `tk.Tk()` root and hands it to `FolderCrawlerApp` (`src/gui_module.py`), the composition root. Eleven tabs sit in one notebook:
 
 | # | Tab | Module | What it does |
 |---|---|---|---|
@@ -42,9 +44,11 @@ A crawl of `<target>` writes `<target>/.crawler/<folder>-<timestamp>/`:
 | `EVERYTHING.py.LOG` | `DataSaver` | Every allowed file, separated by 37 `#` and a `### File: <path>` line, with the map prepended at the end of the crawl. |
 | `EXTRACTED_COMMENTS_AND_DOCS.LOG` | `CommentAndMarkdownExtractor` | Comments from code files, Markdown files whole. |
 | `Crawl.log` | `DataSaver` | The run log. |
-| `*.zip` | `zip_output_directory` | Only with **make zip** on. |
+| `<folder>-<timestamp>.zip` | `zip_output_directory` | Only with **make zip** on; written beside the output folder, not inside it. |
 
 It also writes a `.gitignore` of `*` inside `.crawler/`, which makes git ignore the folder and itself; the target's own `.gitignore` is **not touched** (since 2026-10-30). The separator is the contract between `saver_module.py` and `regenerator_module.py`; it is written once (`SEPARATOR`, `BLOCK_PATTERN`, `BLOCK_TAIL`, `format_block` in `saver_module.py`), the regenerator imports it, and `tests/test_roundtrip.py` checks save → regenerate byte for byte.
+
+> **WARNING:** a crawl deletes every `__pycache__` folder in the target and leaves `__init__.py` out of the dump.
 
 ### Config
 `src/config.ini` holds the last folder, twenty recent folders, the zip flag, web URL, PDF folders and a `[ProcessLog]` that gains a dated line each run. It is **untracked** and seeded from `src/config.ini.example` on first run (`src/config_manager.py`); it is rewritten every crawl, so hand edits do not survive.
@@ -57,7 +61,7 @@ It also writes a `.gitignore` of `*` inside `.crawler/`, which makes git ignore 
 * **Does it start today?** **Yes** (checked 2026-10-30: `timeout 6 python3 main.py` holds the window open until killed). `src/styles.py` walks up from itself to the first ancestor holding `contracts/tokens/brand.json` (the APK.audio root) and reads `accent` and `accentHover`; outside a monorepo checkout it raises `FileNotFoundError` by design ("no fallback").
 * **Checked without the GUI** (2026-10-30): `Crawler` + `DataSaver` + `CommentAndMarkdownExtractor` on a scratch folder wrote all four files above, and `ProjectRegenerator` rebuilt the folder from `EVERYTHING.py.LOG`.
 * **Tests**: `python3 -m pytest -q SRC/tests` — the save → regenerate round trip (byte for byte, whitespace kept), the target's `.gitignore` left alone, and the Web Crawler tab driving `apk_webscraper` against a local `http.server` (skipped when WebScraper is not importable). 4 passed on 2026-10-30; with `tests/test_worker.py` (the worker's job, no broker) 21 passed.
-* **Web Portal Entry**: none that opens in a browser. `display.json` names `"entry": "SRC/main.py"` without `"tech"`, so the OS application walker (`PODS/POD.THIN/WEB.OsApi/SRC/server.py`, `walk_project()`) lists it with `tech: "web"` — `OS/system/project-apps.json` carries exactly that (url `/repo/…/CAPTURE.crawler/SRC/main.py` since the move into `SRC/`).
+* **Web Portal Entry**: none that opens in a browser. `display.json` names `"entry": "SRC/main.py"` and `"tech": "python"`.
 * **Ports / MQTT**: the desktop app none. **As a worker** (`worker/`, `Docker/`): `Worker-CRAWLER` in POD.workers answers `APK.audio/System/Protocols/crawler/outgoing/job` on `…/incoming/result` — the job carries the folder (a `.zip` as `content_b64`, or `files: [{path, text|content_b64}]`), the answer carries `MAP.txt`, `EVERYTHING.py.LOG`, the comment extract and `Crawl.log` as text. No port. Checked over the bus 2026-10-30: a 40-file zip of `src/` → `ok`, 34 files crawled, 45 ms.
 * **Remote Repository**: `https://github.com/LikeDotAudio/APK.softapp.CAPTURE.crawler.git`
 
