@@ -54,3 +54,32 @@ Paths are relative to `SRC/`.
 | SDK | tag `sdk-v2.5` | `../Docker/Dockerfile` |
 
 NOTE: The code passes `pod="POD.THIN"` to the runner (`worker/apk_worker_crawler.py:245`), and the compose file sets `APK_POD: POD.workers`.
+
+## Environment variables of the desktop program and the tests
+
+| Name | Effect | Kept by |
+|---|---|---|
+| `APK_DEBUG` | `1` shows the traceback of an error that has no catalogue text | `cli_problems.py:136` |
+| `APK_PLUGIN_RUNNER_PATH` | folder of `apk_plugin_runner` for a run outside the image | `worker/apk_worker_crawler.py:45` |
+| `APK_WEBSCRAPER_SRC` | folder of `apk_webscraper` for the web tab test | `tests/test_web_tab.py:15` |
+
+## Command line errors
+
+`cli_problems.guarded(main)` turns a common mistake into a problem code and exit 1: `config_invalid`, `file_unreadable`, `bad_json`, `bad_input`, `timeout`, `fetch_failed`, `script_error`. A stop by the keyboard exits 130 (`cli_problems.py:125`).
+
+## Desktop start and install
+
+| Item | Contract | Kept by |
+|---|---|---|
+| `run_crawler.sh` | runs `.venv/bin/python main.py`, else `/usr/bin/python3 main.py` | `run_crawler.sh` |
+| `installation.py` | makes `.venv` with system site packages, installs `requirements.txt` and `CAPTURE.WebScraper` (the sibling checkout, else its repository), writes the desktop launcher | `installation.py:27`, `:46` |
+| `Crawler.desktop` | a template; `@PROJECT_DIR@` is replaced; the installer does not change it | `Crawler.desktop` |
+
+## Other tabs: files in and out
+
+| Tab | Contract | Kept by |
+|---|---|---|
+| JSON to CSV | nested keys joined with `.`; the first list in an object becomes rows; column order is first-seen | `src/tabs/json_to_csv_tab.py:14` |
+| JSON converter | JSON to `yaml`, or to `xml` with the root element `root` | `src/tabs/json_converter_tab.py:68` |
+| PDF to MD | `<name>.md` beside the PDF, or under the output folder | `src/tabs/PdfToMd/converter.py:169` |
+| Web crawler | calls `apk_webscraper.crawl()`, so `robots.txt`, rate limit, `.provenance.json` and `INDEX.json` are those of CAPTURE.WebScraper | `src/tabs/WebCrawler/web_crawler_tab.py:5` |
